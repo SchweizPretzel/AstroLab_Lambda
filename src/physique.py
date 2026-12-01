@@ -154,7 +154,7 @@ def est_en_contacte(pos: Vecteur2, new_pos: Vecteur2, p: Projectile, astres: lis
     # Trouver l'astre le plus proche du projectile
     astre_proche = None
     astre_proche_position = None
-    distance_min = float("inf")
+    distance_min = 10
     for a in astres:
         pos_astre = a.position(t)
         d2 = (pos_astre - new_pos).norme2()
@@ -168,15 +168,21 @@ def est_en_contacte(pos: Vecteur2, new_pos: Vecteur2, p: Projectile, astres: lis
         return None, new_pos
     astre_proche_position: Vecteur2 # Redéclare pour que PyCharm ferme sa gueule
 
-    rayon_max = astre_proche.rayon + p.rayon
+    # Si le projectile s'approche suffisamment de l'astre, il sera pris par le champ gravitationnel de celui-ci.
+    # J'utilise donc la formule r_eff = c*r pour approximer cet effet.
+    # La valeur de c n'importe pas vraiment, tant qu'elle soit près de mais supérieur à 1. Je prends donc 4.
+    # Vaut mieux signaler une collision que ne pas le faire si c'est autant proche que ça!
+    r = astre_proche.rayon
+    rayon_effectif = 4 * r
+    rayon_max = rayon_effectif + p.rayon
 
-    if abs(new_pos.x - pos.x) < 1e-12:  # éviter une division par zéro
-        return None, new_pos
+    # Détection de collision simple: dist < r_max ⇒ collision, d'où dist^2 < r_max^2 ⇒ collision
+    delta_r = pos - astre_proche_position
+    if delta_r.norme() < rayon_max:
+        return astre_proche, astre_proche_position
 
     # Détection des collisions par méthode vectorielle
     v_proj = 1/dt * (new_pos - pos)
-
-    delta_r = pos - astre_proche_position
     delta_v = v_proj - astre_proche.vitesse(t)
 
     A = delta_v.norme2()
@@ -194,7 +200,6 @@ def est_en_contacte(pos: Vecteur2, new_pos: Vecteur2, p: Projectile, astres: lis
 
     if 0 < t1 < 1:
         return astre_proche, astre_proche_position
-
     elif 0 < t2 < 1:
         return astre_proche, astre_proche_position
     return None, new_pos

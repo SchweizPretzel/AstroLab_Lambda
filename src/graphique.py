@@ -81,7 +81,8 @@ class BarreHaut(ctk.CTkFrame):
         self.info = texte(self, "Aucun fichier")
         self.widgets = []
         self.widgets.append(bouton(self, "Ouvrir un CSV…", ouvrir))
-        if enregistrer: self.widgets.append(bouton(self, "Enregistrer…", enregistrer))
+        if enregistrer:
+            self.widgets.append(bouton(self, "Enregistrer…", enregistrer))
         self.widgets.append(bouton(self, "Lancer un projectile…", lancer))
         self.widgets.append(self.info)
         ligne_de_widgets(self.widgets)
@@ -196,7 +197,7 @@ class VueGraphique(ctk.CTkFrame):
         :param astres: Les AstreFixe à afficher
         :param projectiles: Les Projectiles à afficher
         :param t: Le moment auquel on souhaite illustrer le tout.
-        :param reinit: Si les limites du graphique devraient êtres réinitialisées ou non.
+        :param reinit: Si les limites du graphique devraient être réinitialisées ou non.
         """
 
         ax = self.ax
@@ -223,7 +224,7 @@ class VueGraphique(ctk.CTkFrame):
             etiquette.set_color("lightgray")
 
         # Trajectoire complète des projectiles déjà calculés
-        # historique[:, 0] = tous les x, historique[:, 1] = tous les y : https://numpy.org/doc/stable/user/basics.indexing.html
+        # historique[:, 0] = tous les x, historique[:, 1] = tous les y
         # plot relie les points par une ligne : https://matplotlib.org/stable/api/_as_gen/matplotlib.axes.Axes.plot.html
         for projectile in projectiles:
             if projectile.actif and len(projectile.historique) > 1:
@@ -253,7 +254,7 @@ class VueGraphique(ctk.CTkFrame):
             elif objet in projectiles:
                 try:
                     x, y = objet.position(t).unpack()
-                    ax.scatter(x, y, taille, objet.couleur, zorder=3)
+                    ax.scatter(x, y, taille, objet.couleur, zorder=3, marker=(4,1,0))
                     ax.annotate(objet.nom, (x, y), xytext=(4, 2), textcoords="offset points", color="white", fontsize=7)
                 except DebutHistorique:
                     x, y = objet.pos0.unpack()
@@ -313,7 +314,7 @@ class BarreControle(ctk.CTkFrame):
     Barre du bas : réinitialiser, reculer, jouer, arrêter, avancer, le pas dt et le temps actuel.
     """
 
-    def __init__(self, master, simulateurs: tuple = ()):
+    def __init__(self, master):
         super().__init__(master)
         self.master: FenetreSimulateur | FenetreComparatif
 
@@ -342,7 +343,8 @@ class BarreControle(ctk.CTkFrame):
             "avancer": bouton(self, "Avancer ▶", commande=self.__commande_avancer)
         }
         self.temps = texte(self, "", gras=True)
-        ligne_de_widgets(list(self.boutons.values()) + [texte(self, "pas de temps (jours)"), self.pas_temps, self.temps])
+        ligne_de_widgets(list(self.boutons.values())
+                         + [texte(self, "pas de temps (jours)"), self.pas_temps, self.temps])
         self.afficher_temps(0)
 
     def afficher_temps(self, t: int):
@@ -414,7 +416,7 @@ class BarreControle(ctk.CTkFrame):
     def mise_a_jour_lecture(self):
         """Met à jour le temps à chaque 0.1 seconde"""
         if self.defil and self.t < self.temps_max():
-            self.after(100, self.mise_a_jour_lecture)  # programmé avant de dessiner : l'attente et le dessin se chevauchent
+            self.after(100, self.mise_a_jour_lecture)
             self.t += int(self.pas_temps.get())
         else:
             self.__commande_pause()
@@ -575,20 +577,21 @@ class FenetreSimulateur(ctk.CTk):
         """Demande où enregistrer, puis écrit les astres et projectiles dans un CSV rechargeable."""
         # asksaveasfilename : defaultextension ajoute .csv si oublié
         # https://docs.python.org/3/library/dialog.html#tkinter.filedialog.asksaveasfilename
-        chemin = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("Fichiers CSV", "*.csv")], parent=self)
-        if not chemin:
+        path = filedialog.asksaveasfilename(defaultextension=".csv", filetypes=[("Fichiers CSV", "*.csv")], parent=self)
+        if not path:
             return
         try:
-            sauvegarder(self.simulateur, chemin)
+            sauvegarder(self.simulateur, path)
         except (OSError, ValueError) as erreur:
             messagebox.showerror("L'enregistrement a échoué !", str(erreur), parent=self)
 
-    def lancer_projectile(self, nom: str, n: dict):
+    def lancer_projectile(self, nom: str, n: dict, simulateur: Simulation | None = None):
         """
         Lance au temps actuel le projectile saisi dans le formulaire, avec une couleur choisie automatiquement.
 
         :param nom: Nom du projectile
         :param n: Nombres saisis (x0, y0, vx0, vy0, masse, rayon, duree_vie)
+        :param simulateur: Laisser vide. Sert à éviter des problèmes de signature.
         :return: Un message d'erreur, ou None si le projectile a été lancé
         """
         if not self.simulateur.astres:
@@ -598,7 +601,8 @@ class FenetreSimulateur(ctk.CTk):
             return f"Le nom « {nom} » est déjà utilisé."
         couleur = couleur_aleatoire({objet.couleur for objet in objets})  # différente des couleurs déjà prises
         try:
-            projectile = Projectile(nom, n["masse"], couleur, 0.5, n["rayon"], Vecteur2(n["x0"], n["y0"]), Vecteur2(n["vx0"], n["vy0"]),
+            projectile = Projectile(nom, n["masse"], couleur, 0.5, n["rayon"],
+                                    Vecteur2(n["x0"], n["y0"]), Vecteur2(n["vx0"], n["vy0"]),
                                     self.barre_controle.t, n["duree_vie"])
         except ValueError as erreur:  # masse ou rayon négatifs
             return str(erreur)
@@ -629,6 +633,11 @@ class FenetreSimulateur(ctk.CTk):
 
 
 class FenetreComparatif(ctk.CTkToplevel):
+    """
+    Une fenêtre toplevel (associée à la fenêtre principale) qui permet la comparaison entre deux situations.
+    Pour avoir des différences sur les astres, il faut d'abord créer le CSV de situation initiale pour chaque côté,
+    importer ceux-ci, puis d'ajouter les projectiles avec "Lancer un projectile..."
+    """
     def __init__(self, master):
         super().__init__(master=master)
         self.barre_controle = BarreControle(master=self)
@@ -642,17 +651,18 @@ class FenetreComparatif(ctk.CTkToplevel):
             self,
             ouvrir=lambda: self.ouvrir_csv("gauche"),
             enregistrer=None,
-            lancer=lambda: FormulaireProjectile(self, self.lancer_projectile, self.simulateur_gauche),
+            lancer=lambda: FormulaireProjectile(self, self.lancer_projectile(cote="gauche"), self.simulateur_gauche),
             comparer=None
         )
         self.barre_haut_droite = BarreHaut(
             self,
             ouvrir=lambda: self.ouvrir_csv("droite"),
             enregistrer=None,
-            lancer=lambda: FormulaireProjectile(self, self.lancer_projectile, self.simulateur_droite),
+            lancer=lambda: FormulaireProjectile(self, self.lancer_projectile(cote="droite"), self.simulateur_droite),
             comparer=None
         )
 
+        # Configure la grille des widgets
         self.barre_haut_gauche.grid(column=0, row=0, sticky="nsew")
         self.barre_haut_droite.grid(column=2, row=0, sticky="nsew")
         self.vue_gauche.grid(column=0, row=1, sticky="nsew")
@@ -661,7 +671,10 @@ class FenetreComparatif(ctk.CTkToplevel):
 
         # weight=1 : la ligne 1 aux colonnes 0 et 2 (les graphiques) grandissent avec la fenêtre
         self.grid_rowconfigure(1, weight=1)
-        self.grid_columnconfigure([0,2], weight=1)
+        self.grid_columnconfigure([0, 2], weight=1)
+
+        # Médiane pour mieux séparer les deux graphiques
+        self.grid_columnconfigure(1, minsize=10)
 
         self.after(100, self.grab_set)
 
@@ -671,6 +684,9 @@ class FenetreComparatif(ctk.CTkToplevel):
             "nom_fichier": "",
             "t": 0.0
         }
+
+        self.charger("../donnees/systeme_solaire_astres.csv", "gauche")
+        self.charger("../donnees/systeme_solaire_astres.csv", "droite")
 
     def afficher(self, astres_gauche=(), projectiles_gauche=(), nom_fichier_gauche="Aucun Fichier",
                  astres_droite=(), projectiles_droite=(), nom_fichier_droite="Aucun Fichier",
@@ -692,6 +708,13 @@ class FenetreComparatif(ctk.CTkToplevel):
             self.barre_controle.afficher_temps(int(t))
 
     def afficher_gauche(self, astres=(), projectiles=(), nom_fichier="Aucun Fichier", t=0, avec_cache=False):
+        if avec_cache:
+            self.afficher_gauche(
+                astres=self.cache["astres_gauche"],
+                projectiles=self.cache["projectiles_gauche"],
+                nom_fichier=self.cache["nom_fichier_gauche"],
+                t=self.cache["t"])
+            return
         self.barre_haut_gauche.afficher_fichier(nom_fichier, len(astres), len(projectiles))
         self.vue_gauche.dessiner(astres, projectiles, t)
 
@@ -702,6 +725,13 @@ class FenetreComparatif(ctk.CTkToplevel):
         self.cache["t"] = t
 
     def afficher_droite(self, astres=(), projectiles=(), nom_fichier="Aucun Fichier", t=0, avec_cache=False):
+        if avec_cache:
+            self.afficher_gauche(
+                astres=self.cache["astres_droite"],
+                projectiles=self.cache["projectiles_droite"],
+                nom_fichier=self.cache["nom_fichier_droite"],
+                t=self.cache["t"])
+            return
         self.barre_haut_droite.afficher_fichier(nom_fichier, len(astres), len(projectiles))
         self.vue_droite.dessiner(astres, projectiles, t)
 
@@ -747,7 +777,7 @@ class FenetreComparatif(ctk.CTkToplevel):
             self.afficher_droite(*self.simulateur_droite.astres_et_projectiles, os.path.basename(chemin))
         self.barre_controle.t = 0
 
-    def lancer_projectile(self, nom: str, n: dict, simulateur: Simulation):
+    def lancer_projectile(self, nom: str, n: dict, cote):
         """
         Lance au temps actuel le projectile saisi dans le formulaire, avec une couleur choisie automatiquement.
 
@@ -756,6 +786,10 @@ class FenetreComparatif(ctk.CTkToplevel):
         :param simulateur: le simulateur auquel on souhaite ajouter le projectile.
         :return: Un message d'erreur, ou None si le projectile a été lancé
         """
+        if cote == "gauche":
+            simulateur: Simulation = self.simulateur_gauche
+        else:
+            simulateur: Simulation = self.simulateur_droite
         if not simulateur.astres:
             return "Ouvrez d'abord un CSV qui contient des astres."
         objets = simulateur.astres + simulateur.projectiles
@@ -763,18 +797,22 @@ class FenetreComparatif(ctk.CTkToplevel):
             return f"Le nom « {nom} » est déjà utilisé."
         couleur = couleur_aleatoire({objet.couleur for objet in objets})  # différente des couleurs déjà prises
         try:
-            projectile = Projectile(nom, n["masse"], couleur, 0.5, n["rayon"], Vecteur2(n["x0"], n["y0"]), Vecteur2(n["vx0"], n["vy0"]),
+            projectile = Projectile(nom, n["masse"], couleur, 0.5, n["rayon"],
+                                    Vecteur2(n["x0"], n["y0"]), Vecteur2(n["vx0"], n["vy0"]),
                                     self.barre_controle.t, n["duree_vie"])
         except ValueError as erreur:  # masse ou rayon négatifs
             return str(erreur)
         simulateur.projectiles.append(projectile)
         simulateur.recalculer()
-        self.afficher(*simulateur.astres_et_projectiles, self.cache["nom_fichier"], self.barre_controle.t)
+        if cote == "gauche":
+            self.afficher_gauche(*simulateur.astres_et_projectiles, self.cache["nom_fichier_gauche"], self.barre_controle.t)
+        else:
+            self.afficher_droite(*simulateur.astres_et_projectiles, self.cache["nom_fichier_droite"], self.barre_controle.t)
         return None
 
 
 # Aperçu de l'interface : « python -m src.graphique » depuis la racine du projet
 if __name__ == "__main__":
     fenetre = FenetreSimulateur()
-    fenetre.charger("../donnees/systeme_solaire.csv")
+    fenetre.charger("../donnees/systeme_solaire_astres.csv")
     fenetre.mainloop()

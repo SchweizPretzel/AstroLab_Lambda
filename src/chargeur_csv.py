@@ -60,6 +60,10 @@ def couleur_aleatoire(couleurs_utilisees):
         rouge = random.randint(0, 255)
         vert = random.randint(0, 255)
         bleu = random.randint(0, 255)
+        # Si la luminosité relative est trop élevée ou trop basse, on réessaye
+        lum = (0.299 * rouge + 0.587 * vert + 0.114 * bleu) / 255
+        if lum < 0.4 or lum > 0.8:
+            continue
         couleur = f"#{rouge:02x}{vert:02x}{bleu:02x}"  # Transforme en hexadécimal pour MatPlotLib.
         if couleur not in couleurs_utilisees:
             return couleur

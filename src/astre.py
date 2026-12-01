@@ -87,7 +87,7 @@ class AstreFixe(Astre):
     Attributs :
         distance : rayon de l'orbite en UA (0 = immobile au centre, comme le Soleil).
         periode : période de révolution en jours (0 = immobile).
-        phase : angle de l'astre à t = 0, en degrés (comme dans systeme_solaire.csv).
+        phase : angle de l'astre à t = 0, en degrés (comme dans systeme_solaire_astres.csv).
         parent : astre autour duquel il tourne, ou None pour le centre.
     """
 
@@ -265,6 +265,24 @@ class Projectile(Astre):
         except FinHistorique as e:
             raise FinHistorique(str(e))
 
+    def vitesse(self, t: float):
+        """
+        Calcule la vitesse du projectile à un instant donné t.
+
+        Args:
+            t (float): Temps de la simulation, en jours (1 pas = 1 journée)
+
+        Returns:
+            np.array: Vitesse du projectile à l'instant t.
+        """
+        try:
+            etat = self.etat_a(int(t))
+            return etat[1]  # Retourne seulement les coordonnées x et y de l'état complet à l'instant t
+        except DebutHistorique as e:
+            raise DebutHistorique(str(e))
+        except FinHistorique as e:
+            raise FinHistorique(str(e))
+
     def etat_a(self, pas: int) -> tuple[Vecteur2, Vecteur2]:
         """
         Args:
@@ -323,6 +341,9 @@ class Vecteur2:
 
     def __rmul__(self, other: float) -> Vecteur2:
         return Vecteur2(other * self.__x, other * self.__y)
+
+    def __repr__(self) -> str:
+        return f"Vecteur2({self.__x:5f}, {self.__y:5f})"
 
     def unpack(self) -> tuple[float, float]:
         return self.__x, self.__y
