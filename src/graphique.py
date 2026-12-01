@@ -685,8 +685,8 @@ class FenetreComparatif(ctk.CTkToplevel):
             "t": 0.0
         }
 
-        self.charger("../donnees/systeme_solaire_astres.csv", "gauche")
-        self.charger("../donnees/systeme_solaire_astres.csv", "droite")
+        self.charger("donnees/systeme_solaire_astres.csv", "gauche")
+        self.charger("donnees/systeme_solaire_astres.csv", "droite")
 
     def afficher(self, astres_gauche=(), projectiles_gauche=(), nom_fichier_gauche="Aucun Fichier",
                  astres_droite=(), projectiles_droite=(), nom_fichier_droite="Aucun Fichier",
