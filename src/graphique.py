@@ -466,7 +466,7 @@ class FormulaireProjectile(ctk.CTkToplevel):
         elif nombres["duree_vie"] <= 0:
             erreur = "La durée de vie doit être strictement positive."
         else:
-            erreur = self.lancer(nom, nombres, self.simulateur)
+            erreur = self.lancer(nom, nombres)
         if erreur:
             self.erreur.configure(text=erreur)
         else:
@@ -651,14 +651,14 @@ class FenetreComparatif(ctk.CTkToplevel):
             self,
             ouvrir=lambda: self.ouvrir_csv("gauche"),
             enregistrer=None,
-            lancer=lambda: FormulaireProjectile(self, self.lancer_projectile(cote="gauche"), self.simulateur_gauche),
+            lancer=lambda: FormulaireProjectile(self, self.lancer_projectile_gauche, self.simulateur_gauche),
             comparer=None
         )
         self.barre_haut_droite = BarreHaut(
             self,
             ouvrir=lambda: self.ouvrir_csv("droite"),
             enregistrer=None,
-            lancer=lambda: FormulaireProjectile(self, self.lancer_projectile(cote="droite"), self.simulateur_droite),
+            lancer=lambda: FormulaireProjectile(self, self.lancer_projectile_droite, self.simulateur_droite),
             comparer=None
         )
 
@@ -777,22 +777,18 @@ class FenetreComparatif(ctk.CTkToplevel):
             self.afficher_droite(*self.simulateur_droite.astres_et_projectiles, os.path.basename(chemin))
         self.barre_controle.t = 0
 
-    def lancer_projectile(self, nom: str, n: dict, cote):
+    def lancer_projectile_gauche(self, nom: str, n: dict):
         """
         Lance au temps actuel le projectile saisi dans le formulaire, avec une couleur choisie automatiquement.
+        Opère sur le simulateur de gauche.
 
         :param nom: Nom du projectile
         :param n: Nombres saisis (x0, y0, vx0, vy0, masse, rayon, duree_vie)
-        :param simulateur: le simulateur auquel on souhaite ajouter le projectile.
         :return: Un message d'erreur, ou None si le projectile a été lancé
         """
-        if cote == "gauche":
-            simulateur: Simulation = self.simulateur_gauche
-        else:
-            simulateur: Simulation = self.simulateur_droite
-        if not simulateur.astres:
+        if not self.simulateur_gauche.astres:
             return "Ouvrez d'abord un CSV qui contient des astres."
-        objets = simulateur.astres + simulateur.projectiles
+        objets = self.simulateur_gauche.astres + self.simulateur_gauche.projectiles
         if nom in [objet.nom for objet in objets]:
             return f"Le nom « {nom} » est déjà utilisé."
         couleur = couleur_aleatoire({objet.couleur for objet in objets})  # différente des couleurs déjà prises
@@ -802,12 +798,35 @@ class FenetreComparatif(ctk.CTkToplevel):
                                     self.barre_controle.t, n["duree_vie"])
         except ValueError as erreur:  # masse ou rayon négatifs
             return str(erreur)
-        simulateur.projectiles.append(projectile)
-        simulateur.recalculer()
-        if cote == "gauche":
-            self.afficher_gauche(*simulateur.astres_et_projectiles, self.cache["nom_fichier_gauche"], self.barre_controle.t)
-        else:
-            self.afficher_droite(*simulateur.astres_et_projectiles, self.cache["nom_fichier_droite"], self.barre_controle.t)
+        self.simulateur_gauche.projectiles.append(projectile)
+        self.simulateur_gauche.recalculer()
+        self.afficher_gauche(*self.simulateur_gauche.astres_et_projectiles, self.cache["nom_fichier_gauche"], self.barre_controle.t)
+        return None
+
+    def lancer_projectile_droite(self, nom: str, n: dict):
+        """
+        Lance au temps actuel le projectile saisi dans le formulaire, avec une couleur choisie automatiquement.
+        Opère sur le simulateur de droite.
+
+        :param nom: Nom du projectile
+        :param n: Nombres saisis (x0, y0, vx0, vy0, masse, rayon, duree_vie)
+        :return: Un message d'erreur, ou None si le projectile a été lancé
+        """
+        if not self.simulateur_droite.astres:
+            return "Ouvrez d'abord un CSV qui contient des astres."
+        objets = self.simulateur_droite.astres + self.simulateur_droite.projectiles
+        if nom in [objet.nom for objet in objets]:
+            return f"Le nom « {nom} » est déjà utilisé."
+        couleur = couleur_aleatoire({objet.couleur for objet in objets})  # différente des couleurs déjà prises
+        try:
+            projectile = Projectile(nom, n["masse"], couleur, 0.5, n["rayon"],
+                                    Vecteur2(n["x0"], n["y0"]), Vecteur2(n["vx0"], n["vy0"]),
+                                    self.barre_controle.t, n["duree_vie"])
+        except ValueError as erreur:  # masse ou rayon négatifs
+            return str(erreur)
+        self.simulateur_droite.projectiles.append(projectile)
+        self.simulateur_droite.recalculer()
+        self.afficher_droite(*self.simulateur_droite.astres_et_projectiles, self.cache["nom_fichier_droite"], self.barre_controle.t)
         return None
 
 
